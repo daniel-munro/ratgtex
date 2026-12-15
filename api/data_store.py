@@ -84,6 +84,16 @@ class DataStore:
                            dtype={"chromosome": str}).fillna("")
 
     @locked_cached_property
+    def gene_status(self):
+        # Store repeated status strings as categorical codes across the release.
+        columns = (*MODALITIES, "cross_modality")
+        return pd.read_csv(
+            self.root / "gene_status.v4.tsv", sep="\t", keep_default_na=False,
+            dtype={column: "category" for column in columns},
+            index_col=["geneId", "tissue"],
+        )
+
+    @locked_cached_property
     def gene_lookup(self):
         lookup = {}
         for gene in self.genes.index:

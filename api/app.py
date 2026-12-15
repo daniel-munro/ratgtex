@@ -99,17 +99,31 @@ def row_tree(frame):
     return get_newick(tree, "", tree.dist, frame.index)
 
 
-def format_per_tissue_gene_info(info, tissues):
+def format_per_tissue_gene_info(info, store):
+    if not info:
+        return
+    keys = pd.MultiIndex.from_product([[gene["geneId"] for gene in info], store.tissues])
+    # Select just this response, in gene and tissue display order.
+    status = store.gene_status
+    if not status.index.is_unique:
+        raise APIError("Duplicate gene status records.", 503)
+    try:
+        statuses = iter(status.loc[keys].to_dict(orient="records"))
+    except KeyError as error:
+        raise APIError("Incomplete gene status data.", 503) from error
     for gene in info:
-        gene["hasEqtl"] = bool(gene["hasEqtl"])
-        gene["hasTwas"] = bool(gene.get("hasTwas", False))
-        gene["statusInTissue"] = [
-            {"tissueSiteDetailId": tissue,
-             "expressed": bool(gene.pop("expr_" + tissue, False)),
-             "testedEqtl": bool(gene.pop("testedEqtl_" + tissue, False)),
-             "eqtl": bool(gene.pop("eqtl_" + tissue, False))}
-            for tissue in tissues
-        ]
+        gene["statusInTissue"] = []
+        for tissue in store.tissues:
+            modalities = next(statuses)
+            expression = modalities["expression"]
+            gene["statusInTissue"].append({
+                "tissueSiteDetailId": tissue,
+                "modalities": modalities,
+                # Preserve the expression-only fields for existing clients.
+                "expressed": expression != "unavailable",
+                "testedEqtl": expression in ("tested", "significant"),
+                "eqtl": expression == "significant",
+            })
 
 
 def parameter(name, default=None):
@@ -364,7 +378,7 @@ def create_app(config=None, store=None):
     def gene():
         genes, missing = selected_genes()
         info = records(store.genes.loc[genes].reset_index())
-        format_per_tissue_gene_info(info, store.tissues)
+        format_per_tissue_gene_info(info, store)
         return jsonify(gene=info, notFound=missing)
 
     @app.get("/api/v4/genes")
@@ -378,7 +392,7 @@ def create_app(config=None, store=None):
             mask |= frame["description"].str.casefold().str.contains(query, regex=False)
             frame = frame.loc[mask]
         info = records(frame.iloc[offset:offset + limit].reset_index())
-        format_per_tissue_gene_info(info, store.tissues)
+        format_per_tissue_gene_info(info, store)
         return jsonify(gene=info, pagination={"total": len(frame), "limit": limit, "offset": offset})
 
     @app.get("/api/v4/exon")

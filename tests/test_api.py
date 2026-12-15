@@ -25,10 +25,15 @@ class APITest(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.write("tissue_info.v4.tsv", [{"tissueSiteDetailId": "Brain", "dataset": "cohort", "tissueSiteDetail": "Brain", "colorHex": "123456"}])
         genes = [{"geneId": gene, "chromosome": "chr1", "start": 1, "end": 100,
-                  "description": "A test gene", "hasEqtl": True, "hasTwas": False,
-                  "expr_Brain": True, "testedEqtl_Brain": True, "eqtl_Brain": True}
+                  "description": "A test gene", "hasEqtl": True, "hasTwas": False}
                  for gene in ["GeneA", "GeneB", "Empty"]]
         self.write("gene.v4.tsv", genes)
+        self.write("gene_status.v4.tsv", [
+            {"geneId": gene, "tissue": "Brain", "alt_polyA": "available",
+             "alt_TSS": "tested", "expression": expression, "isoforms": "significant",
+             "splicing": "unavailable", "stability": "tested", "cross_modality": "tested"}
+            for gene, expression in [("Empty", "unavailable"), ("GeneA", "significant"), ("GeneB", "available")]
+        ])
         self.write("expr/medianGeneExpression.v4.tsv.gz", [{"geneId": "GeneA", "Brain": 3}, {"geneId": "GeneB", "Brain": 2}])
         self.write("expr/topExpressedGene.v4.tsv", [{"geneId": "GeneA", "tissueSiteDetailId": "Brain", "median": 3, "mtGene": False}, {"geneId": "GeneB", "tissueSiteDetailId": "Brain", "median": 2, "mtGene": True}])
         for scale in ["tpm", "normalized"]:
@@ -103,6 +108,19 @@ class APITest(unittest.TestCase):
         self.get("metadata")
         self.assertFalse(self.store._expression)
         self.assertNotIn("genes", self.store.__dict__)
+
+    def test_gene_status(self):
+        genes = self.get("gene?geneId=GeneB,GeneA,Empty")["gene"]
+        rows = [gene["statusInTissue"][0] for gene in genes]
+        self.assertEqual(rows[0]["tissueSiteDetailId"], "Brain")
+        self.assertEqual(rows[0]["modalities"], {
+            "expression": "available", "isoforms": "significant", "splicing": "unavailable",
+            "alt_TSS": "tested", "alt_polyA": "available", "stability": "tested",
+            "cross_modality": "tested",
+        })
+        self.assertEqual([(r["expressed"], r["testedEqtl"], r["eqtl"]) for r in rows],
+                         [(True, False, False), (True, True, True), (False, False, False)])
+        self.assertEqual(self.get("genes?query=GeneB")["gene"], genes[:1])
 
     def test_collections_and_association_statistics(self):
         self.assertEqual(self.get("tissueInfo")["tissueInfo"][0]["tissueSiteDetailId"], "Brain")

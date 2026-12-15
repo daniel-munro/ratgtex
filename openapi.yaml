@@ -453,6 +453,8 @@ paths:
                               expressed:
                                 type: boolean
                                 example: true
+                              modalities:
+                                $ref: '#/components/schemas/GeneModalityStatus'
                               testedEqtl:
                                 type: boolean
                                 example: true
@@ -1223,6 +1225,8 @@ paths:
                               expressed:
                                 type: boolean
                                 example: true
+                              modalities:
+                                $ref: '#/components/schemas/GeneModalityStatus'
                               testedEqtl:
                                 type: boolean
                                 example: true
@@ -1652,6 +1656,24 @@ paths:
       operationId: significantCisEqtls
 components:
   schemas:
+    GeneModalityStatus:
+      type: object
+      description: |
+        Per-tissue status for each RNA modality and the separate cross-modality analysis.
+        Available means data are available but untested. Tested means no significant
+        cis-QTL was found. Significant means at least one significant cis-QTL.
+        The expressed, testedEqtl and eqtl flags refer only to expression.
+      properties:
+        expression: { $ref: '#/components/schemas/QtlStatus' }
+        isoforms: { $ref: '#/components/schemas/QtlStatus' }
+        splicing: { $ref: '#/components/schemas/QtlStatus' }
+        alt_TSS: { $ref: '#/components/schemas/QtlStatus' }
+        alt_polyA: { $ref: '#/components/schemas/QtlStatus' }
+        stability: { $ref: '#/components/schemas/QtlStatus' }
+        cross_modality: { $ref: '#/components/schemas/QtlStatus' }
+    QtlStatus:
+      type: string
+      enum: [unavailable, available, tested, significant]
     AssociationStatus:
       type: string
       enum: [ok, no_called_genotypes, no_residual_genotype_variation, no_residual_phenotype_variation, nonfinite_phenotype, variant_below_mapping_filter, outside_cis_window]

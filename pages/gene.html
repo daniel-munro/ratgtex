@@ -17,6 +17,45 @@ layout: base
     margin-left: 10px;
     margin-right: 5px;
   }
+
+  #gene-status {
+    border-collapse: separate;
+    border-spacing: 3px;
+    font-size: 0.875rem;
+    text-align: center;
+    width: 100%;
+    max-width: 64rem;
+  }
+
+  #gene-status th, #gene-status td {
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  #gene-status th:first-child {
+    position: sticky;
+    left: 0;
+    background: white;
+    text-align: left;
+  }
+
+  #gene-status :is(th, td):last-child {
+    border-left: 0.4rem solid white;
+  }
+
+  #gene-status td { width: 13%; }
+  .status-significant { background: #00685c; color: white; font-weight: 600; }
+  .status-tested { background: #dcebf9; color: #18496f; }
+  .status-available { background: #fff0cc; color: #774900; }
+  .status-unavailable { background: #f1f3f5; color: #556371; }
+
+  #status-key span {
+    display: inline-block;
+    padding: 0.125rem 0.5rem;
+    border-radius: 4px;
+    margin-right: 0.3rem;
+  }
 </style>
 
 <div>
@@ -33,8 +72,25 @@ layout: base
     >
   </p>
 
-  <h5>Gene expression &amp; eQTL status per tissue</h5>
-  <span id="gene-status"></span>
+  <h5 id="status-title">cis-QTL status by tissue and modality</h5>
+  <ul id="status-key" class="list-unstyled d-flex flex-wrap gap-3 small mb-2"></ul>
+  <div class="table-responsive">
+    <table id="gene-status" aria-labelledby="status-title" aria-describedby="status-key">
+      <thead>
+        <tr>
+          <th scope="col">Tissue</th>
+          <th scope="col" data-mode="expression">Expression</th>
+          <th scope="col" data-mode="isoforms">Isoforms</th>
+          <th scope="col" data-mode="splicing">Splicing</th>
+          <th scope="col" data-mode="alt_TSS">Alt. TSS</th>
+          <th scope="col" data-mode="alt_polyA">Alt. polyA</th>
+          <th scope="col" data-mode="stability">RNA stability</th>
+          <th scope="col" data-mode="cross_modality">Cross-modality</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
 
   <hr class="my-4" />
 
@@ -120,6 +176,36 @@ layout: base
     return value;
   }
 
+  function renderGeneStatus(tissues) {
+    const states = {
+      significant: ["Significant", "At least one significant cis-QTL"],
+      tested: ["Tested", "No significant cis-QTL"],
+      available: ["Untested", "Data available but not tested"],
+      unavailable: ["—", "No data available"],
+    };
+    const key = $("#status-key").empty();
+    for (const [state, [label, description]] of Object.entries(states)) {
+      const badge = $("<span>").addClass("status-" + state).text(label);
+      key.append($("<li>").append(badge, description));
+    }
+
+    const body = $("#gene-status tbody").empty();
+    const columns = document.querySelectorAll("#gene-status [data-mode]");
+    for (const tissue of tissues) {
+      const row = $("<tr>").appendTo(body);
+      $('<th scope="row">').text(tissue.tissueSiteDetailId).appendTo(row);
+      for (const column of columns) {
+        const state = tissue.modalities[column.dataset.mode];
+        const [label, description] = states[state];
+        $("<td>")
+          .addClass("status-" + state)
+          .attr({ title: description, "aria-label": description })
+          .text(label)
+          .appendTo(row);
+      }
+    }
+  }
+
   function loadGene(info) {
     $("#gene-title").html(`Gene: <i>${info.geneId}</i>`);
     var desc = `${info.description}<br>${info.chromosome}:${info.start}-${info.end} (${info.strand})`;
@@ -135,29 +221,7 @@ layout: base
         )
         .prop("hidden", false);
     }
-    info.statusInTissue.forEach(function (tissue) {
-      var status = `<p><strong>${tissue.tissueSiteDetailId}:</strong>`;
-      if (tissue.expressed) {
-        status += ' <span class="badge bg-primary">Expressed</span>';
-        if (tissue.testedEqtl) {
-          status += ' <span class="badge bg-info">Tested for cis-eQTLs</span>';
-          if (tissue.eqtl) {
-            status +=
-              ' <span class="badge bg-success">At least one cis-eQTL</span>';
-          } else {
-            status +=
-              ' <span class="badge bg-secondary">No significant cis-eQTLs</span>';
-          }
-        } else {
-          status +=
-            ' <span class="badge bg-secondary">Not tested for cis-eQTLs</span>';
-        }
-      } else {
-        status += ' <span class="badge bg-secondary">Not expressed</span>';
-      }
-      status += `</p>`;
-      $("#gene-status").append(status);
-    });
+    renderGeneStatus(info.statusInTissue);
 
     GeneExpressionViolinPlot.launch(
       "gene-expr-vplot",
