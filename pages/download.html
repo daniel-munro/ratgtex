@@ -348,9 +348,11 @@ sample sets.
 
 <h2>Raw data</h2>
 
+<h4>RNA-seq reads</h4>
+
 <p>
-  RNA-Seq reads from each originating study are available in NCBI's sequence
-  read archive (SRA) and can be accessed from the following GEO accessions. Some
+  RNA-seq reads from each originating study are available in NCBI's Sequence
+  Read Archive (SRA) and can be accessed from the following GEO accessions. Some
   of these are SuperSeries accessions that group multiple tissue datasets, each
   of which has its own Series accession that can be found in the SuperSeries
   entry. Accessions marked private are inaccessible until their originating
@@ -450,6 +452,26 @@ sample sets.
     </tr>
   </tbody>
 </table>
+
+<br />
+
+<h4>DNA sequencing reads</h4>
+
+<p>
+  NCBI BioProject <a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1022514">PRJNA1022514</a>
+  contains raw reads from low-coverage whole-genome sequencing and double-digest
+  genotyping-by-sequencing (ddGBS) for most RatGTEx v4 rats. This deposit
+  excludes the Adipose/Liver cohort. Higher-coverage Illumina short reads and
+  PacBio HiFi long reads for the IL/LHb/NAcc1/OFC/PL1 cohort are available in
+  <a href="https://www.ncbi.nlm.nih.gov/bioproject/PRJNA1076141">PRJNA1076141</a>.
+</p>
+
+<p>
+  To find runs in PRJNA1022514, download the
+  <a href="https://trace.ncbi.nlm.nih.gov/Traces/sra-db-be/runinfo?acc=PRJNA1022514">SRA RunInfo CSV</a>
+  and find rows where <code>SampleName</code> ends with an underscore followed by
+  the rat ID. The <code>Run</code> column lists the matching SRR accessions.
+</p>
 
 <br />
 
